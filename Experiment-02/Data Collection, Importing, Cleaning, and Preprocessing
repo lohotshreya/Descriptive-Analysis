@@ -1,0 +1,99 @@
+1. Import Required Libraries
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+from sklearn.datasets import load_iris
+from sklearn.preprocessing import StandardScaler
+pd.set_option('display.max_columns', None)
+sns.set_style('whitegrid')
+
+2. Data Collection and Importing
+iris = load_iris(as_frame=True)
+data = iris.frame.copy()
+# Replace numeric target labels with readable species names
+data['target'] = data['target'].map(dict(enumerate(iris.target_names)))
+print('Dataset imported successfully!')
+display(data.head())
+
+3. Understanding the Dataset
+print('Shape of dataset:', data.shape)
+print('\nColumn names:')
+print(data.columns.tolist())
+print('\nDataset information:')
+data.info()
+print('\nStatistical summary:')
+display(data.describe())
+print('\nSpecies count:')
+print(data['target'].value_counts())
+
+4. Check and Handle Missing Values
+print('Missing values before cleaning:')
+print(data.isnull().sum())
+numeric_columns = data.select_dtypes(include=np.number).columns
+for column in numeric_columns:
+  data[column] = data[column].fillna(data[column].median())
+print('\nMissing values after cleaning:')
+print(data.isnull().sum())
+
+5. Remove Duplicate Records
+duplicate_count = data.duplicated().sum()
+print('Number of duplicate rows:', duplicate_count)
+data = data.drop_duplicates().reset_index(drop=True)
+print('Shape after removing duplicates:', data.shape)
+print('Duplicates remaining:', data.duplicated().sum())
+
+6. Detect Outliers Using the IQR Method
+feature_columns = data.select_dtypes(include=np.number).columns
+outlier_counts = {}
+for column in feature_columns:
+  Q1 = data[column].quantile(0.25)
+  Q3 = data[column].quantile(0.75)
+  IQR = Q3 - Q1
+  lower_bound = Q1 - 1.5 * IQR
+  upper_bound = Q3 + 1.5 * IQR
+  outlier_mask = (data[column] < lower_bound) | (data[column] > upper_bound)
+  outlier_counts[column] = int(outlier_mask.sum())
+print('Outliers detected in each feature:')
+print(pd.Series(outlier_counts, name='Outlier Count'))
+
+7. Visualize Outliers Using Boxplots
+plt.figure(figsize=(12, 6))
+sns.boxplot(data=data[feature_columns])
+plt.title('Boxplot of Iris Features Before Outlier Treatment')
+plt.xticks(rotation=20)
+plt.tight_layout()
+plt.show()
+
+8. Handle Outliers Using Capping
+for column in feature_columns:
+  Q1 = data[column].quantile(0.25)
+  Q3 = data[column].quantile(0.75)
+  IQR = Q3 - Q1
+  lower_bound = Q1 - 1.5 * IQR
+  upper_bound = Q3 + 1.5 * IQR
+  data[column] = data[column].clip(lower=lower_bound, upper=upper_bound)
+print('Outlier capping completed.')
+display(data[feature_columns].describe())
+
+9. Standardize the Numerical Features
+scaler = StandardScaler()
+standardized_data = data.copy()
+standardized_data[feature_columns] = scaler.fit_transform(data[feature_columns])
+print('Standardized dataset:')
+display(standardized_data.head())
+print('\nMean of standardized features (approximately 0):')
+print(standardized_data[feature_columns].mean().round(3))
+print('\nStandard deviation of standardized features (approximately 1):')
+print(standardized_data[feature_columns].std().round(3))
+
+10. Final Verification
+print('Final dataset shape:', standardized_data.shape)
+print('\nMissing values:')
+print(standardized_data.isnull().sum())
+print('\nDuplicate rows:', standardized_data.duplicated().sum())
+print('\nFinal preprocessed dataset:')
+display(standardized_data.head(10))
+
+
+
