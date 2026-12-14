@@ -1,0 +1,61 @@
+# Practical 1: Introduction to Python Programming
+# Taking input from the user
+a = float(input("Enter first number: "))
+b = float(input("Enter second number: "))
+
+# Arithmetic Operations
+addition = a + b
+subtraction = a - b
+multiplication = a * b
+division = a / b if b != 0 else "Not possible (division by zero)"
+modulus = a % b if b != 0 else "Not possible (division by zero)"
+
+# Display Results
+print("\nArithmetic Operations")
+print("Addition:", addition)
+print("Subtraction:", subtraction)
+print("Multiplication:", multiplication)
+print("Division:", division)
+print("Modulus:", modulus)
+
+# Importing pandas library
+import pandas as pd
+
+# Creating a dataset
+data = {
+'Name': ['Amit', 'Rahul', 'Priya', 'Sneha', 'Rohan'],
+'Age': [20, 21, 19, 20, 22],
+'Marks': [85, 90, 78, 92, 88],
+'City': ['Pune', 'Mumbai', 'Pune', 'Nashik', 'Mumbai']
+}
+
+# Creating DataFrame
+df = pd.DataFrame(data)
+
+# Display dataset
+print("Dataset:")
+print(df)
+
+# Display first five records
+print("\nFirst Five Records:")
+print(df.head())
+
+# Display dataset information
+print("\nDataset Information:")
+print(df.info())
+
+# Display statistical summary
+print("\nStatistical Summary:")
+print(df.describe())
+
+# Display column names
+print("\nColumn Names:")
+print(df.columns)
+
+# Display number of rows and columns
+print("\nDataset Shape:")
+print(df.shape)
+
+# Check missing values
+print("\nMissing Values:")
+print(df.isnull().sum())
