@@ -1,0 +1,218 @@
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+import cv2
+import warnings
+import sklearn
+
+data = pd.read_csv("/content/netflix_titles.csv", on_bad_lines='skip', engine='python')
+print("Dataset loaded successfully!")
+
+print("Shape of dataset:", data.shape)
+print("\nColumn names:")
+print(data.columns)
+print("\nDataset information:")
+data.info()
+print("\nFirst 5 records:")
+display(data.head())
+print("\nLast 5 records:")
+display(data.tail())
+
+print("Missing values:")
+print(data.isnull().sum())
+print("\nDuplicate records:")
+print(data.duplicated().sum())
+print("Descriptive Statistics:")
+display(data.describe())
+print("\nStatistics of all columns:")
+display(data.describe(include="all"))
+
+data.drop_duplicates()
+data.drop_duplicates(subset = ['title', 'type'], keep = 'first'
+
+data['director'] = data['director'].fillna('Unknown')
+data['cast'] = data['cast'].fillna('Unknown')
+data['country'] = data['country'].fillna('Unknown')
+data['date_added'] = data['date_added'].fillna('Unknown')
+data['rating'] = data['rating'].fillna('Unknown')
+data['duration'] = data['duration'].fillna('Unknown')
+
+text_col = data.select_dtypes(include=['object']).columns
+data[text_col] = data[text_col].apply(lambda col: col.str.strip())
+
+data['data_added'] = pd.to_datetime(data['date_added'], errors='coerce')
+data['year_added'] = data['data_added'].dt.year
+data['month_added'] = data['data_added'].dt.month
+data['day_added'] = data['data_added'].dt.day
+
+print("Remaining missing values: ")
+print(data.isnull().sum())
+
+df_clean=data.dropna()
+df_clean=data.dropna(subset=['type'])
+
+data["release_year"].describe()
+
+Q1= data['release_year'].quantile(0.25)
+Q3= data['release_year'].quantile(0.75)
+IQR=Q3-Q1
+print("Q1", Q1)
+print("Q3", Q3)
+print("IQR", IQR)
+
+lower_limit= Q1- 1.5* IQR
+upper_limit= Q3+ 1.5* IQR
+print("Lower Limit", lower_limit)
+print("Upper Limit", upper_limit)
+
+outliers=data[
+  (data['release_year']< lower_limit) |
+  (data['release_year']> upper_limit)
+]
+print("Outliers:", len(outliers))
+
+import matplotlib.pyplot as plt
+plt.boxplot(data['release_year'])
+plt.title("Netflix Release Year - Outliers")
+plt.ylabel("Release Year")
+plt.show()
+
+data_clean = data[
+  (data['release_year'] >= lower_limit) &
+  (data['release_year'] <= upper_limit)
+]
+print("Original Data: ", data.shape)
+print("Clean Data: ", data_clean.shape)
+
+data_clean['release_year'].describe()
+
+data_clean['type'].value_counts()
+
+data['type'].value_counts().plot(
+kind = 'bar',
+figsize = (7, 5),
+color = 'red'
+)
+plt.title("Movies vs TV Shows on netflix")
+plt.xlabel("Count type")
+plt.ylabel("Number of titles")
+plt.show()
+
+plt.figure(figsize = (10, 5))
+plt.hist(
+data_clean['release_year'],
+bins = 20,
+color = 'black'
+)
+plt.title("Distribution of Netflix Release Year")
+plt.xlabel("Release Year")
+plt.ylabel("Number of Titles")
+plt.show()
+
+import seaborn as sns
+plt.figure(figsize = (8, 5))
+sns.boxplot(
+  x = data_clean['release_year'],
+  color = 'white'
+)
+plt.title("Distribution of Netflix Release Year")
+plt.xlabel("Release Year")
+plt.ylabel("Number of Titles")
+plt.show()
+
+movies = data_clean[data_clean['type'] == 'Movie'].copy()
+movies.head()
+
+movies['duration_minutes'] = (
+  movies['duration']
+  .str.extract('(\d+)')[0]
+  .astype(float)
+)
+
+movies[['title', 'duration', 'duration_minutes']].head()
+
+plt.figure(figsize = (10, 5))
+plt.scatter(
+  movies['release_year'],
+  movies['duration_minutes'],
+  color = 'black',
+  alpha = 0.5
+)
+plt.title("Movie Duration vs Release Year")
+plt.xlabel("Release Year")
+plt.ylabel("Duration (minutes)")
+plt.show()
+
+### Descriptive Analysis
+
+import statistics
+data = [10, 20, 20, 30, 40, 50, 20]
+mean = statistics.mean(data)
+median = statistics.median(data)
+mode = statistics.mode(data)
+print("Mean: ", mean)
+print("\n Median: ", median)
+print("\n Mode: ", mode)
+
+import numpy as np
+from scipy import stats
+data = [10, 20, 20, 30, 40, 50, 20]
+print("Mean: ", np.mean(data))
+print("\nMedian: ", np.median(data))
+print("\nMode: ", stats.mode(data, keepdims = False).mode)
+
+data_range = max(data) - min(data)
+variance = statistics.variance(data)
+std_deviation = statistics.stdev(data)
+print("Mean", round(mean, 2))
+print("Median: ", median)
+print("Mode: ", mode)
+print("Range: ", data_range)
+print("Variance: ", round(variance, 2))
+print("Standard Deviation: ", round(std_deviation, 2))
+
+import matplotlib.pyplot as plt
+import numpy as np
+# Create figure with 3 subplots
+fig, axes = plt.subplots(1, 3, figsize=(18, 5))
+# 1. Histogram - Central Tendency
+axes[0].hist(data, bins=6, color="skyblue", edgecolor="black")
+axes[0].axvline(mean, color="red", linestyle="--",
+                label=f"Mean = {mean:.2f}")
+axes[0].axvline(median, color="green", linestyle="-.",
+                label=f"Median = {median:.2f}")
+axes[0].axvline(mode, color="purple", linestyle=":",
+                label=f"Mode = {mode:.2f}")
+axes[0].set_title("Central Tendency")
+axes[0].set_xlabel("Values")
+axes[0].set_ylabel("Frequency")
+axes[0].legend(fontsize=8)
+# 2. Box Plot - Dispersion
+axes[1].boxplot(data, patch_artist=True,
+                boxprops=dict(facecolor="lightgreen"))
+axes[1].set_title("Box Plot - Dispersion")
+axes[1].set_ylabel("Values")
+axes[1].set_xticks([1], ["Dataset"])
+axes[1].grid(axis="y", alpha=0.3)
+# 3. Bar Chart - Measures of Dispersion
+names = ["Range", "Variance", "Std Dev"]
+values = [data_range, variance, std_deviation]
+axes[2].bar(names, values,
+            color=["orange", "coral", "steelblue"])
+axes[2].set_title("Measures of Dispersion")
+axes[2].set_ylabel("Value")
+for i, value in enumerate(values):
+    axes[2].text(i, value + 0.1,
+                  f"{value:.2f}",
+                  ha="center", va="bottom")
+# Display plots
+plt.tight_layout()
+plt.show()
+
+print("Mean: ", round(mean, 2))
+print("Median: ", median)
+print("Mode: ", mode)
+print("Range: ", data_range)
+print("Variance: ", round(variance, 2))
+print("Standard Deviation: ", round(std_deviation, 2))
