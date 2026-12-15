@@ -1,0 +1,127 @@
+1. Import required libraries
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn.datasets import make_blobs
+from sklearn.preprocessing import StandardScaler
+from sklearn.cluster import KMeans, DBSCAN
+from sklearn.metrics import silhouette_score
+
+2. Create and explore the dataset
+X, y_true = make_blobs(
+n_samples=500,
+centers=[[-2, -2], [2, 2], [2, -2]],
+cluster_std=0.60,
+random_state=42
+)
+df = pd.DataFrame(X, columns=["Feature 1", "Feature 2"])
+print("First five rows:")
+display(df.head())
+print("\\nDataset shape:", df.shape)
+print("\\nMissing values:")
+print(df.isnull().sum())
+
+3. Visualize the original dataset
+plt.figure(figsize=(7, 5))
+plt.scatter(X[:, 0], X[:, 1], s=25)
+plt.title("Original Dataset")
+plt.xlabel("Feature 1")
+plt.ylabel("Feature 2")
+plt.grid(alpha=0.25)
+plt.show()
+
+4. Standardize the features
+scaler = StandardScaler()
+X_scaled = scaler.fit_transform(X)
+print("Features standardized successfully.")
+print("Mean of scaled features:", X_scaled.mean(axis=0))
+print("Standard deviation:", X_scaled.std(axis=0))
+
+5. Apply K-Means clustering
+kmeans = KMeans(n_clusters=3, random_state=42, n_init=10)
+kmeans_labels = kmeans.fit_predict(X_scaled)
+print("K-Means cluster counts:")
+print(pd.Series(kmeans_labels).value_counts().sort_index())
+
+6. Visualize K-Means clusters
+plt.figure(figsize=(7, 5))
+plt.scatter(X_scaled[:, 0], X_scaled[:, 1], c=kmeans_labels, cmap="viridis", s=25)
+centers = kmeans.cluster_centers_
+plt.scatter(centers[:, 0], centers[:, 1], c="red", marker="X",
+s=220, label="Centroids")
+plt.title("K-Means Clustering (k=3)")
+plt.xlabel("Scaled Feature 1")
+plt.ylabel("Scaled Feature 2")
+plt.legend()
+plt.grid(alpha=0.25)
+plt.show()
+
+7. Apply DBSCAN clustering
+dbscan = DBSCAN(eps=0.25, min_samples=5)
+dbscan_labels = dbscan.fit_predict(X_scaled)
+# DBSCAN assigns -1 to observations identified as noise/outliers.
+print("DBSCAN cluster counts (label -1 means noise):")
+print(pd.Series(dbscan_labels).value_counts().sort_index())
+n_clusters = len(set(dbscan_labels)) - (1 if -1 in dbscan_labels else 0)
+n_noise = int(np.sum(dbscan_labels == -1))
+print("\\nNumber of clusters:", n_clusters)
+print("Number of noise points:", n_noise)
+
+8. Visualize DBSCAN clusters
+plt.figure(figsize=(7, 5))
+for label in sorted(set(dbscan_labels)):
+    mask = dbscan_labels == label
+    if label == -1:
+        plt.scatter(X_scaled[mask, 0], X_scaled[mask, 1],
+                    c="black", marker="x", s=35, label="Noise")
+    else:
+        plt.scatter(X_scaled[mask, 0], X_scaled[mask, 1],
+                    s=25, label=f"Cluster {label}")
+plt.title("DBSCAN Clustering (eps=0.25, min_samples=5)")
+plt.xlabel("Scaled Feature 1")
+plt.ylabel("Scaled Feature 2")
+plt.legend()
+plt.grid(alpha=0.25)
+plt.show()
+
+9. Compare K-Means and DBSCAN
+fig, axes = plt.subplots(1, 2, figsize=(12, 5))
+axes[0].scatter(X_scaled[:, 0], X_scaled[:, 1],
+c=kmeans_labels, cmap="viridis", s=20)
+axes[0].scatter(centers[:, 0], centers[:, 1],
+c="red", marker="X", s=150)
+axes[0].set_title("K-Means")
+axes[0].set_xlabel("Scaled Feature 1")
+axes[0].set_ylabel("Scaled Feature 2")
+for label in sorted(set(dbscan_labels)):
+    mask = dbscan_labels == label
+    if label == -1:
+        axes[1].scatter(X_scaled[mask, 0], X_scaled[mask, 1],
+                        c="black", marker="x", s=25, label="Noise")
+    else:
+        axes[1].scatter(X_scaled[mask, 0], X_scaled[mask, 1],
+                        s=20, label=f"Cluster {label}")
+axes[1].set_title("DBSCAN")
+axes[1].set_xlabel("Scaled Feature 1")
+axes[1].set_ylabel("Scaled Feature 2")
+axes[1].legend()
+plt.tight_layout()
+plt.show()
+
+10. Evaluate and display the results
+kmeans_silhouette = silhouette_score(X_scaled, kmeans_labels)
+print(f"K-Means silhouette score: {kmeans_silhouette:.3f}")
+# Silhouette score for DBSCAN is calculated only when at least two
+# non-noise clusters are present.
+non_noise_mask = dbscan_labels != -1
+dbscan_cluster_count = len(set(dbscan_labels[non_noise_mask]))
+if dbscan_cluster_count >= 2 and non_noise_mask.sum() > dbscan_cluster_count:
+    dbscan_silhouette = silhouette_score(
+        X_scaled[non_noise_mask], dbscan_labels[non_noise_mask]
+    )
+    print(f"DBSCAN silhouette score (excluding noise): {dbscan_silhouette:.3f}")
+else:
+    print("DBSCAN silhouette score is not defined for the detected clusters.")
+print("\\nK-Means clusters:", len(set(kmeans_labels)))
+print("DBSCAN clusters:", len(set(dbscan_labels)) - (1 if -1 in dbscan_labels else 0))
+print("DBSCAN noise points:", int(np.sum(dbscan_labels == -1)))
