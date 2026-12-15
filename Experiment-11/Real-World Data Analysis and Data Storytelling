@@ -1,1 +1,179 @@
+1. Import required libraries
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+from IPython.display import display
+sns.set_theme(style="whitegrid")
+plt.rcParams["figure.figsize"] = (9, 5)
+pd.set_option("display.max_columns", None)
+
+2. Collect the real-world dataset
+url = "https://raw.githubusercontent.com/mwaskom/seaborn-data/master/tips.csv"
+try:
+df = pd.read_csv(url)
+print("Dataset loaded successfully.")
+except Exception as e:
+raise RuntimeError(
+"Could not download the dataset. Check your internet connection "
+"or download tips.csv and load it with pd.read_csv('tips.csv')."
+) from e
+display(df.head())
+
+3. Understand the dataset
+print("Rows and columns:", df.shape)
+print("\\nColumn names:", df.columns.tolist())
+print("\\nData types:")
+print(df.dtypes)
+print("\\nDataset information:")
+df.info()
+display(df.describe(include="all"))
+
+4. Data quality assessment
+print("Missing values per column:")
+display(df.isnull().sum())
+print("Number of duplicate rows:", df.duplicated().sum())
+print("Unique values in categorical columns:")
+for col in df.select_dtypes(include="object").columns:
+print(f"{col}: {df[col].unique()}")
+
+5. Clean the data
+df_raw = df.copy()
+# Remove exact duplicate records
+df = df.drop_duplicates().copy()
+# Fill missing numeric values with the column median
+numeric_cols = df.select_dtypes(include=np.number).columns
+for col in numeric_cols:
+df[col] = df[col].fillna(df[col].median())
+# Fill missing categorical values with the most frequent value
+categorical_cols = df.select_dtypes(include="object").columns
+for col in categorical_cols:
+if df[col].isna().any():
+df[col] = df[col].fillna(df[col].mode()[0])
+# Standardize categorical text
+for col in categorical_cols:
+df[col] = df[col].astype(str).str.strip().str.lower()
+# Keep valid positive bills and non-negative tips
+df = df[(df["total_bill"] > 0) & (df["tip"] >= 0)].copy()
+# Create useful derived columns
+df["tip_percentage"] = (df["tip"] / df["total_bill"]) * 100
+df["bill_per_person"] = df["total_bill"] / df["size"]
+print("Shape before cleaning:", df_raw.shape)
+print("Shape after cleaning:", df.shape)
+print("Remaining missing values:", int(df.isnull().sum().sum()))
+display(df.head())
+
+6. Exploratory Data Analysis (EDA)
+summary = df[["total_bill", "tip", "size", "tip_percentage", "bill_per_person"]].agg(
+["mean", "median", "min", "max", "std"]
+).T
+display(summary.round(2))
+print("Records by day:")
+display(df["day"].value_counts())
+print("Records by meal time:")
+display(df["time"].value_counts())
+
+7. Visualize the data
+7.1 Distribution of total bills
+A histogram shows whether bills are concentrated in a particular range.
+
+sns.histplot(data=df, x="total_bill", bins=20, kde=True)
+plt.title("Distribution of Restaurant Bills")
+plt.xlabel("Total bill")
+plt.ylabel("Number of records")
+plt.show()
+
+7.2 Tips by day
+sns.boxplot(data=df, x="day", y="tip", order=["thur", "fri", "sat", "sun"])
+plt.title("Tip Amount by Day")
+plt.xlabel("Day")
+plt.ylabel("Tip")
+plt.show()
+
+7.3 Relationship between bill and tip
+sns.scatterplot(data=df, x="total_bill", y="tip", hue="time", size="size", sizes=(30, 150))
+plt.title("Relationship Between Total Bill and Tip")
+plt.xlabel("Total bill")
+plt.ylabel("Tip")
+plt.legend(title="Meal / group size", bbox_to_anchor=(1.02, 1), loc="upper left")
+plt.tight_layout()
+plt.show()
+
+7.4 Average tip percentage by day
+tip_by_day = df.groupby("day", as_index=False)["tip_percentage"].mean()
+tip_by_day["day"] = pd.Categorical(tip_by_day["day"], categories=["thur", "fri", "sat", "sun"], ord
+tip_by_day = tip_by_day.sort_values("day")
+sns.barplot(data=tip_by_day, x="day", y="tip_percentage")
+plt.title("Average Tip Percentage by Day")
+plt.xlabel("Day")
+plt.ylabel("Average tip (%)")
+plt.show()
+display(tip_by_day.round(2))
+
+7.5 Correlation analysis
+corr = df.select_dtypes(include=np.number).corr()
+sns.heatmap(corr, annot=True, cmap="coolwarm", fmt=".2f", vmin=-1, vmax=1)
+plt.title("Correlation Heatmap")
+plt.tight_layout()
+plt.show()
+
+8. Find key insights
+avg_bill = df["total_bill"].mean()
+avg_tip = df["tip"].mean()
+avg_tip_pct = df["tip_percentage"].mean()
+largest_bill = df.loc[df["total_bill"].idxmax()]
+best_tip_day = tip_by_day.loc[tip_by_day["tip_percentage"].idxmax(), "day"]
+busiest_day = df["day"].value_counts().idxmax()
+bill_tip_corr = df["total_bill"].corr(df["tip"])
+print(f"Average restaurant bill: {avg_bill:.2f}")
+print(f"Average tip: {avg_tip:.2f}")
+print(f"Average tip percentage: {avg_tip_pct:.2f}%")
+print(f"Day with highest average tip percentage: {best_tip_day}")
+print(f"Day with the most records: {busiest_day}")
+print(f"Correlation between bill and tip: {bill_tip_corr:.2f}")
+print("\\nRecord with the largest bill:")
+display(largest_bill.to_frame(name="Value"))
+
+9. Data storytelling — communicate the findings
+story = f"""
+# Restaurant Bills and Tipping: What Does the Data Tell Us?
+We analyzed **{len(df)} restaurant transactions** to explore customer bills and tipping behavior.
+- The average bill was **{avg_bill:.2f}**, and the average tip was **{avg_tip:.2f}**.
+- The average tip was approximately **{avg_tip_pct:.1f}%** of the bill.
+- **{best_tip_day}** had the highest average tip percentage among the recorded days.
+- **{busiest_day}** had the greatest number of transactions in this dataset.
+- The correlation between bill size and tip amount was **{bill_tip_corr:.2f}**.
+## Interpretation
+Use the visualizations to explain the patterns. For example, discuss whether tips tend to increase wi
+## Important limitation
+These records describe the transactions in this dataset only. They do not establish why customers tip
+"""
+print(story)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
