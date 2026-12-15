@@ -1,0 +1,167 @@
+#-------------------------------------------One-Sample T-Test-------------------------------------------#
+
+import numpy as np
+from scipy import stats
+
+marks = np.array([62, 65, 58, 70, 68,
+64, 72, 60, 66, 65])
+print("Student Marks:", marks)
+print("Number of Students:", len(marks))
+print("Average Marks:", np.mean(marks))
+
+t_statistic, p_value = stats.ttest_1samp(
+    marks,
+    popmean=60
+)
+print("T-Statistic:", round(t_statistic, 4))
+print("P-Value:", round(p_value, 4))
+
+alpha = 0.05
+if p_value <= alpha:
+print("Reject the Null Hypothesis (H0)")
+print("The average marks are significantly different from 60.")
+else:
+print("Fail to Reject the Null Hypothesis (H0)")
+print("There is insufficient evidence that the average marks differ from 60.")
+
+
+
+#-------------------------------------------Chi-Square Test of Independence-------------------------------------------#
+
+import pandas as pd
+from scipy.stats import chi2_contingency
+!pip install scipy pandas
+
+data = [[30, 20],
+        [20, 30]]
+df = pd.DataFrame(
+    data,
+    index=["Male", "Female"],
+    columns=["Product A", "Product B"]
+)
+print(df)
+
+alpha = 0.05
+chi2, p_value, dof, expected = chi2_contingency(data)
+print("Chi-Square Statistic:", chi2)
+print("P-value:", p_value)
+print("Degrees of Freedom:", dof)
+print("\nExpected Frequencies:")
+print(expected)
+
+if p_value < alpha:
+    print("Reject the Null Hypothesis")
+    print("Gender and product preference are significantly associated.")
+else:
+    print("Fail to Reject the Null Hypothesis")
+    print("There is insufficient evidence of an association.")
+
+
+
+#-----------------------------------------One-Sample Z-Test---------------------------------------------------#
+
+import numpy as np
+from scipy import stats
+
+population_mean = 70
+sample_mean = 74
+population_std = 10
+sample_size = 50
+alpha = 0.05
+print("Population Mean:", population_mean)
+print("Sample Mean:", sample_mean)
+print("Population Standard Deviation:", population_std)
+print("Sample Size:", sample_size)
+
+standard_error = population_std / np.sqrt(sample_size)
+print("Standard Error:", round(standard_error, 4))
+
+z_score = (sample_mean - population_mean) / standard_error
+print("Z-score:", round(z_score, 4))
+
+p_value=2*stats.norm.sf(abs(z_score))
+print("P-value:", round(p_value,6))
+
+
+
+#-------------------------------------------Two-Sample Welch's T-Test-------------------------------------------#
+
+import pandas as pd
+from scipy.stats import ttest_ind
+
+import pandas as pd
+df= pd.read_csv("netflix_titles.csv.zip")
+print(df.head())
+
+data = df[['type', 'release_year']].dropna()
+movies = data[data['type'] == 'Movie']['release_year']
+tv_shows = data[data['type'] == 'TV Show']['release_year']
+print("Number of Movies:", len(movies))
+print("Number of TV Shows:", len(tv_shows))
+
+result = ttest_ind(
+    movies,
+    tv_shows,
+    equal_var=False
+)
+print("T-statistic:", result.statistic)
+print("P-value:", result.pvalue)
+
+alpha = 0.05
+if result.pvalue < alpha:
+      print("Reject the Null Hypothesis")
+      print("The mean release years differ significantly.")
+else:
+      print("Fail to Reject the Null Hypothesis")
+      print("There is insufficient evidence of a difference.")
+
+
+
+#-------------------------------------------95% Confidence Interval (Difference of Means)-------------------------------------------#
+
+import numpy as np
+from scipy.stats import t
+n1 = len(movies)
+n2 = len(tv_shows)
+mean_diff = movies.mean() - tv_shows.mean()
+var1 = movies.var(ddof=1)
+var2 = tv_shows.var(ddof=1)
+se = np.sqrt(var1/n1 + var2/n2)
+MrE
+df_welch = (var1/n1 + var2/n2)**2 / (
+    (var1/n1)**2/(n1-1) +
+    (var2/n2)**2/(n2-1)
+)
+critical_t = t.ppf(0.975, df_welch)
+lower = mean_diff - critical_t * se
+upper = mean_diff + critical_t * se
+print("Mean Difference:", mean_diff)
+print("95% Confidence Interval:", (lower, upper))
+
+
+#-------------------------------------------One-Sample T-Test (Explicit Two-Sided)-------------------------------------------#
+
+import numpy as np
+from scipy.stats import ttest_1samp
+marks = np.array([
+  72, 75, 68, 74, 71,
+  77, 69, 73, 76, 70
+])
+
+print("Sample Mean:", np.mean(marks))
+print("Sample Size:", len(marks))
+print("Sample Standard Deviation:", np.std(marks, ddof=1))
+
+t_statistic, p_value = ttest_1samp(
+    marks,
+    popmean=70,
+    alternative="two-sided"
+)
+print("T-statistic:", t_statistic)
+print("P-value:", p_value)
+
+alpha = 0.05
+if p_value <= alpha:
+    print("Reject the null hypothesis")
+else:
+    print("Fail to reject the null hypothesis")
