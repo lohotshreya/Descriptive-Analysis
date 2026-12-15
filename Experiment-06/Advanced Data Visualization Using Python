@@ -1,0 +1,82 @@
+Step 1: Import Required Libraries
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+# Set a consistent plotting style
+sns.set_theme(style="whitegrid")
+
+Step 2: Load the Dataset
+# Load the built-in Iris dataset
+df = sns.load_dataset("iris")
+# Display the first five records
+df.head()
+
+Step 3: Explore the Dataset
+# Display dataset information
+df.info()
+# Display statistical summary
+df.describe()
+# Check for missing values
+print("Missing values in each column:")
+print(df.isnull().sum())
+
+Step 4: Pair Plot
+# Pair plot to study relationships between numerical features
+sns.pairplot(df, hue="species", diag_kind="hist")
+plt.suptitle("Pair Plot of Iris Dataset", y=1.02)
+plt.show()
+
+Step 5: Correlation Heatmap
+# Calculate correlation between numerical columns
+numeric_df = df.select_dtypes(include=np.number)
+correlation = numeric_df.corr()
+# Plot the correlation heatmap
+plt.figure(figsize=(8, 6))
+sns.heatmap(
+    correlation,
+    annot=True,
+    cmap="coolwarm",
+    fmt=".2f",
+    linewidths=0.5
+)
+plt.title("Correlation Heatmap of Iris Dataset")
+plt.tight_layout()
+plt.show()
+
+Step 6: Subplot 1 – Sepal Length Distribution
+plt.figure(figsize=(7, 5))
+sns.histplot(data=df, x="sepal_length", kde=True)
+plt.title("Sepal Length Distribution")
+plt.xlabel("Sepal Length (cm)")
+plt.ylabel("Frequency")
+plt.tight_layout()
+plt.show()
+
+Step 7: Subplot 2 – Petal Length Distribution
+plt.figure(figsize=(7, 5))
+sns.histplot(data=df, x="petal_length", kde=True)
+plt.title("Petal Length Distribution")
+plt.xlabel("Petal Length (cm)")
+plt.ylabel("Frequency")
+plt.tight_layout()
+plt.show()
+
+Step 8: Subplot 3 - Sepal Lenght by Species
+plt.figure
+(figsize=(7,5))
+sns.boxplot(data=df, x="species", y="sepal_length")
+plt.title("Sepal Length by Species")
+plt.xlabel("Species")
+plt.ylabel("Sepal Length (cm)")
+plt.tight_layout()
+plt.show()
+
+Step 9:Subplot 4 – Petal Length vs Petal Width(ScatterPlot)
+plt.figure(figsize=(7,5))
+sns.scatterplot(data=df,x="petal_length",y="petal_width",hue="species")
+plt.title("Petal Length vs Petal Width")
+plt.xlabel("Petal Length (cm)")
+plt.ylabel("Petal Width (cm)")
+plt.tight_layout()
+plt.show()
