@@ -1,0 +1,256 @@
+1. Import required libraries
+# If required, install packages:
+# %pip install numpy pandas matplotlib seaborn scipy scikit-learn plotly ipywidgets
+import warnings
+warnings.filterwarnings("ignore")
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+from scipy import stats
+from sklearn.datasets import load_diabetes
+from sklearn.model_selection import train_test_split
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.impute import SimpleImputer
+from sklearn.linear_model import LinearRegression, Ridge
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+from sklearn.cluster import KMeans
+from sklearn.decomposition import PCA
+from sklearn.inspection import permutation_importance
+sns.set_theme(style="whitegrid")
+pd.set_option("display.max_columns", None)
+RANDOM_STATE = 42
+
+2. Load the dataset
+diabetes = load_diabetes(as_frame=True)
+df = diabetes.frame.copy()
+# Rename the target column for clarity
+df = df.rename(columns={"target": "progression"})
+feature_names = list(diabetes.feature_names)
+print("Dataset shape:", df.shape)
+print("\nFirst five rows:")
+display(df.head())
+print("\nDataset description:")
+print(diabetes.DESCR[:1200])
+
+3. Data understanding and quality checks
+print("Data types:")
+display(df.dtypes.to_frame("Data type"))
+print("\nMissing values per column:")
+display(df.isnull().sum().to_frame("Missing values"))
+print("Duplicate rows:", df.duplicated().sum())
+print("\nDescriptive statistics:")
+display(df.describe().T)
+
+4. Data preparation
+# Remove exact duplicate rows if any are present
+df = df.drop_duplicates().reset_index(drop=True)
+X = df[feature_names]
+y = df["progression"]
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.20, random_state=RANDOM_STATE
+)
+print("Training rows:", len(X_train))
+print("Testing rows:", len(X_test))
+print("Features:", feature_names)
+
+5. Exploratory data analysis (EDA)
+fig, axes = plt.subplots(1, 2, figsize=(14, 4))
+sns.histplot(df["progression"], kde=True, ax=axes[0])
+axes[0].set_title("Distribution of disease progression")
+axes[0].set_xlabel("Progression measure")
+sns.boxplot(x=df["progression"], ax=axes[1])
+axes[1].set_title("Target variable boxplot")
+plt.tight_layout()
+plt.show()
+df[feature_names].hist(figsize=(14, 10), bins=20, edgecolor="black")
+plt.suptitle("Feature distributions", y=1.02)
+plt.tight_layout()
+plt.show()
+
+5.2 Correlation analysis
+corr = df.corr(numeric_only=True)
+plt.figure(figsize=(12, 9))
+sns.heatmap(corr, cmap="coolwarm", center=0, annot=True, fmt=".2f")
+plt.title("Correlation heatmap")
+plt.tight_layout()
+plt.show()
+target_corr = corr["progression"].drop("progression").sort_values(
+key=lambda s: s.abs(), ascending=False
+)
+display(target_corr.to_frame("Correlation with progression"))
+
+5.3 Statistical analysis: Pearson correlation test
+top_feature = target_corr.index[0]
+r_value, p_value = stats.pearsonr(df[top_feature], df["progression"])
+print("Feature tested:", top_feature)
+print(f"Pearson correlation: {r_value:.3f}")
+print(f"p-value: {p_value:.6f}")
+alpha = 0.05
+if p_value < alpha:
+    print("Decision: Reject H0 at the 5% significance level.")
+else:
+    print("Decision: Do not reject H0 at the 5% significance level.")
+
+6. Machine learning: regression
+models = {
+"Linear Regression": Pipeline([
+("imputer", SimpleImputer(strategy="median")),
+("scaler", StandardScaler()),
+("model", LinearRegression())
+]),
+"Ridge Regression": Pipeline([
+("imputer", SimpleImputer(strategy="median")),
+("scaler", StandardScaler()),
+("model", Ridge(alpha=1.0))
+]),
+"Random Forest": Pipeline([
+("imputer", SimpleImputer(strategy="median")),
+("model", RandomForestRegressor(
+n_estimators=300, random_state=RANDOM_STATE, min_samples_leaf=2))
+])
+}
+results = []
+fitted_models = {}
+for name, model in models.items():
+model.fit(X_train, y_train)
+predictions = model.predict(X_test)
+fitted_models[name] = model
+results.append({
+"Model": name,
+"MAE": mean_absolute_error(y_test, predictions),
+"RMSE": np.sqrt(mean_squared_error(y_test, predictions)),
+"R2": r2_score(y_test, predictions)
+})
+results_df = pd.DataFrame(results).sort_values("RMSE")
+display(results_df.round(3))
+best_model_name = results_df.iloc[0]["Model"]
+best_model = fitted_models[best_model_name]
+print("Best model by test RMSE:", best_model_name)
+
+6.1 Actual vs predicted values
+best_predictions = best_model.predict(X_test)
+plt.figure(figsize=(7, 6))
+sns.scatterplot(x=y_test, y=best_predictions)
+low = min(y_test.min(), best_predictions.min())
+high = max(y_test.max(), best_predictions.max())
+plt.plot([low, high], [low, high], linestyle="--")
+plt.xlabel("Actual progression")
+plt.ylabel("Predicted progression")
+plt.title(f"Actual vs predicted — {best_model_name}")
+plt.tight_layout()
+plt.show()
+residuals = y_test - best_predictions
+plt.figure(figsize=(7, 4))
+sns.histplot(residuals, kde=True)
+plt.title("Prediction residual distribution")
+plt.xlabel("Actual minus predicted")
+plt.tight_layout()
+plt.show()
+
+6.2 Feature importance
+perm = permutation_importance(
+best_model, X_test, y_test,
+n_repeats=20, random_state=RANDOM_STATE,
+scoring="neg_root_mean_squared_error"
+)
+importance_df = pd.DataFrame({
+"Feature": feature_names,
+"Importance": perm.importances_mean,
+"Std": perm.importances_std
+}).sort_values("Importance", ascending=False)
+display(importance_df)
+plt.figure(figsize=(9, 5))
+sns.barplot(data=importance_df, x="Importance", y="Feature")
+plt.title(f"Permutation feature importance — {best_model_name}")
+plt.tight_layout()
+plt.show()
+
+7. Data mining: customer/patient-profile clustering
+cluster_scaler = StandardScaler()
+X_scaled = cluster_scaler.fit_transform(X)
+# Use three clusters for a simple demonstration
+kmeans = KMeans(n_clusters=3, random_state=RANDOM_STATE, n_init=10)
+cluster_labels = kmeans.fit_predict(X_scaled)
+clustered_df = df.copy()
+clustered_df["Cluster"] = cluster_labels
+print("Cluster sizes:")
+display(clustered_df["Cluster"].value_counts().sort_index().to_frame("Number of records"))
+print("Mean feature values by cluster (original dataset scale):")
+display(clustered_df.groupby("Cluster")[feature_names + ["progression"]].mean().round(3))
+
+7.1 Visualize clusters using PCA
+pca = PCA(n_components=2, random_state=RANDOM_STATE)
+components = pca.fit_transform(X_scaled)
+pca_df = pd.DataFrame({
+"PC1": components[:, 0],
+"PC2": components[:, 1],
+"Cluster": cluster_labels.astype(str)
+})
+plt.figure(figsize=(8, 6))
+sns.scatterplot(data=pca_df, x="PC1", y="PC2", hue="Cluster", palette="Set2")
+plt.title("K-Means clusters shown in two PCA dimensions")
+plt.tight_layout()
+plt.show()
+print("Variance explained by first two components:",
+round(pca.explained_variance_ratio_.sum(), 3))
+
+8. Interactive dashboard
+import plotly.express as px
+import ipywidgets as widgets
+from IPython.display import display, clear_output
+feature_dropdown = widgets.Dropdown(
+options=feature_names,
+value=target_corr.index[0],
+description="Feature:"
+)
+cluster_dropdown = widgets.Dropdown(
+options=[("All clusters", "All")] + [(f"Cluster {i}", str(i)) for i in sorted(clustered_df["Clust
+value="All",
+description="Group:"
+)
+dashboard_output = widgets.Output()
+def update_dashboard(change=None):
+with dashboard_output:
+clear_output(wait=True)
+selected_feature = feature_dropdown.value
+selected_cluster = cluster_dropdown.value
+view = clustered_df.copy()
+if selected_cluster != "All":
+view = view[view["Cluster"].astype(str) == selected_cluster]
+print(f"Records shown: {len(view)}")
+print(f"Average progression: {view['progression'].mean():.2f}")
+print(f"Median progression: {view['progression'].median():.2f}")
+fig1 = px.scatter(
+view, x=selected_feature, y="progression",
+color="Cluster", trendline="ols",
+title=f"{selected_feature} vs progression"
+)
+fig1.show()
+fig2 = px.histogram(
+view, x="progression", color="Cluster", marginal="box",
+title="Progression distribution by cluster"
+)
+fig2.show()
+feature_dropdown.observe(update_dashboard, names="value")
+cluster_dropdown.observe(update_dashboard, names="value")
+display(widgets.HBox([feature_dropdown, cluster_dropdown]))
+display(dashboard_output)
+update_dashboard()
+
+print("PROJECT FINDINGS")
+print("=" * 55)
+print(f"1. Dataset contains {df.shape[0]} records and {len(feature_names)} input features.")
+print(f"2. Feature with strongest absolute correlation to progression: {top_feature} (r = {r_value:
+print(f"3. Best model by test RMSE: {best_model_name}.")
+best_row = results_df.iloc[0]
+print(f" Test MAE = {best_row['MAE']:.2f}, RMSE = {best_row['RMSE']:.2f}, R2 = {best_row['R2']:.3
+print("4. K-Means identified three exploratory groups in the feature space.")
+print("5. Consult the feature-importance chart and cluster profile table to identify patterns.")
+print("\nRECOMMENDATIONS")
+print("- Use test-set metrics, not training performance alone, to compare predictive models.")
+print("- Collect more representative data and validate the model before any real-world deployment."
+print("- Treat correlations and clusters as exploratory findings, not causal or diagnostic conclusi
+print("- Monitor model performance and fairness if the workflow is extended to new populations.")
